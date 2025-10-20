@@ -80,18 +80,6 @@ def from_sql(cls, connection_or_string, table_name):
             if py_type is float:
                 sql_column.type.asdecimal = True
             column_types.append(agate.Number())
-        elif py_type is bool:
-            column_types.append(agate.Boolean())
-        elif issubclass(py_type, six.string_types):
-            column_types.append(agate.Text())
-        elif py_type is datetime.date:
-            column_types.append(agate.Date())
-        elif py_type is datetime.datetime:
-            column_types.append(agate.DateTime())
-        elif py_type is datetime.timedelta:
-            column_types.append(agate.TimeDelta())
-        else:
-            raise ValueError('Unsupported sqlalchemy column type: %s' % type(sql_column.type))
 
     s = select([sql_table])
 
