@@ -37,16 +37,20 @@ def get_connection(connection_or_string=None):
     connection is provided, it will be passed through. If no connection
     string is provided, then in in-memory SQLite database will be created.
     """
-    if connection_or_string is None:
-        engine = create_engine('sqlite:///:memory:')
-        connection = engine.connect()
-    elif isinstance(connection_or_string, Connection):
-        connection = connection_or_string
-    else:
+    from sqlalchemy import create_engine
+    
+    # If it's already a connection object, pass it through
+    if hasattr(connection_or_string, 'execute'):
+        return connection_or_string
+    
+    # If it's a string, treat it as a connection string
+    if isinstance(connection_or_string, str):
         engine = create_engine(connection_or_string)
-        connection = engine.connect()
-
-    return connection
+        return engine.connect()
+    
+    # If None or anything else, create an in-memory SQLite database
+    engine = create_engine('sqlite:///:memory:')
+    return engine.connect()
 
 def from_sql(cls, connection_or_string, table_name):
     """
