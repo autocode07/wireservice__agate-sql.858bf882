@@ -143,7 +143,7 @@ def make_sql_column(column_name, column, sql_type_kwargs=None, sql_column_kwargs
         raise ValueError('Unsupported column type: %s' % column_type)
 
     sql_type_kwargs = sql_type_kwargs or {}
-    sql_column_kwargs = sql_column_kwargs or {}
+    sql_column_kwargs = {} or sql_column_kwargs
 
     return Column(column_name, sql_column_type(**sql_type_kwargs), **sql_column_kwargs)
 
