@@ -176,7 +176,8 @@ def make_sql_table(table, table_name, dialect=None, db_schema=None, constraints=
 
     return sql_table
 
-def to_sql(self, connection_or_string, table_name, overwrite=False, create=True, insert=True, db_schema=None, constraints=True):
+def to_sql(self, connection_or_string, table_name, overwrite=False, create=
+    True, insert=True, db_schema=None, constraints=True):
     """
     Write this table to the given SQL database.
 
@@ -198,20 +199,32 @@ def to_sql(self, connection_or_string, table_name, overwrite=False, create=True,
         Generate constraints such as ``nullable`` for table columns.
     """
     connection = get_connection(connection_or_string)
-
-    dialect = connection.engine.dialect.name
+    
+    # Determine the dialect for proper type mapping
+    dialect = None
+    if hasattr(connection, 'dialect'):
+        dialect = connection.dialect.name
+    
     sql_table = make_sql_table(self, table_name, dialect=dialect, db_schema=db_schema, constraints=constraints, connection=connection)
-
+    
+    if overwrite:
+        sql_table.drop(connection, checkfirst=True)
+    
     if create:
-        if overwrite:
-            sql_table.drop(checkfirst=True)
-
-        sql_table.create()
-
+        sql_table.create(connection, checkfirst=True)
+    
     if insert:
-        insert = sql_table.insert()
-        connection.execute(insert, [dict(zip(self.column_names, row)) for row in self.rows])
-
+        # Convert agate rows to dictionaries for insertion
+        rows_to_insert = []
+        for row in self.rows:
+            row_dict = {}
+            for i, column_name in enumerate(self.column_names):
+                row_dict[column_name] = row[i]
+            rows_to_insert.append(row_dict)
+        
+        if rows_to_insert:
+            connection.execute(sql_table.insert(), rows_to_insert)
+    
     return sql_table
 
 def to_sql_create_statement(self, table_name, dialect=None, db_schema=None, constraints=True):
