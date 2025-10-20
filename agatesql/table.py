@@ -250,21 +250,27 @@ def sql_query(self, query, table_name='agate'):
     :param table_name:
         The name to use for the table in the queries, defaults to ``agate``.
     """
+    # Create an in-memory SQLite connection
     connection = get_connection()
-
-    # Execute the specified SQL queries
-    queries = query.split(';')
-    rows = None
-
-    sql_table = self.to_sql(connection, table_name)
-
+    
+    # Write this table to the database
+    self.to_sql(connection, table_name)
+    
+    # Split queries by semicolon and execute them
+    queries = [q.strip() for q in query.split(';') if q.strip()]
+    
+    result = None
     for q in queries:
-        if q:
-            rows = connection.execute(q)
-
-    table = agate.Table(list(rows), column_names=rows._metadata.keys)
-
-    return table
+        # Must escape '%' for SQLAlchemy
+        escaped_query = q.replace('%', '%%')
+        result = connection.execute(escaped_query)
+    
+    # Return the result of the final query as an agate table
+    if result is not None:
+        return agate.Table(list(result), column_names=result._metadata.keys)
+    else:
+        # If no queries were executed, return an empty table
+        return agate.Table([])
 
 agate.Table.from_sql = classmethod(from_sql)
 agate.Table.from_sql_query = classmethod(from_sql_query)
