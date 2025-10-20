@@ -89,9 +89,9 @@ def from_sql(cls, connection_or_string, table_name):
         elif py_type is datetime.datetime:
             column_types.append(agate.DateTime())
         elif py_type is datetime.timedelta:
-            column_types.append(agate.TimeDelta())
-        else:
             raise ValueError('Unsupported sqlalchemy column type: %s' % type(sql_column.type))
+        else:
+            column_types.append(agate.TimeDelta())
 
     s = select([sql_table])
 
