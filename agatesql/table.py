@@ -214,7 +214,8 @@ def to_sql(self, connection_or_string, table_name, overwrite=False, create=True,
 
     return sql_table
 
-def to_sql_create_statement(self, table_name, dialect=None, db_schema=None, constraints=True):
+def to_sql_create_statement(self, table_name, dialect=None, db_schema=None,
+    constraints=True):
     """
     Generates a CREATE TABLE statement for this SQL table, but does not execute
     it.
@@ -228,14 +229,22 @@ def to_sql_create_statement(self, table_name, dialect=None, db_schema=None, cons
     :param constraints
         Generate constraints such as ``nullable`` for table columns.
     """
-    sql_table = make_sql_table(self, table_name, dialect=dialect, db_schema=db_schema, constraints=constraints)
-
+    # Create a temporary engine for compilation if dialect is specified
     if dialect:
-        sql_dialect = dialects.registry.load(dialect)()
+        engine = create_engine(f'{dialect}://', strategy='mock', executor=lambda sql, *_: None)
     else:
-        sql_dialect = None
-
-    return six.text_type(CreateTable(sql_table).compile(dialect=sql_dialect)).strip() + ';'
+        engine = create_engine('sqlite:///:memory:')
+    
+    # Create the SQL table structure
+    sql_table = make_sql_table(self, table_name, dialect=dialect, db_schema=db_schema, constraints=constraints)
+    
+    # Generate the CREATE TABLE statement
+    create_statement = CreateTable(sql_table)
+    
+    # Compile the statement to string
+    compiled = create_statement.compile(engine, compile_kwargs={"literal_binds": True})
+    
+    return str(compiled)
 
 def sql_query(self, query, table_name='agate'):
     """
