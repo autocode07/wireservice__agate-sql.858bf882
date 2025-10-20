@@ -120,7 +120,8 @@ def from_sql_query(self, query):
 
     return table
 
-def make_sql_column(column_name, column, sql_type_kwargs=None, sql_column_kwargs=None):
+def make_sql_column(column_name, column, sql_type_kwargs=None,
+    sql_column_kwargs=None):
     """
     Creates a sqlalchemy column from agate column data.
 
@@ -132,20 +133,36 @@ def make_sql_column(column_name, column, sql_type_kwargs=None, sql_column_kwargs
         Additional kwargs to passed through to the Column constructor, such as
         ``nullable``.
     """
-    sql_column_type = None
-
-    for agate_type, sql_type in SQL_TYPE_MAP.items():
-        if isinstance(column.data_type, agate_type):
-            sql_column_type = sql_type
-            break
-
-    if sql_column_type is None:
-        raise ValueError('Unsupported column type: %s' % column_type)
-
-    sql_type_kwargs = sql_type_kwargs or {}
-    sql_column_kwargs = sql_column_kwargs or {}
-
-    return Column(column_name, sql_column_type(**sql_type_kwargs), **sql_column_kwargs)
+    from sqlalchemy import Column, Integer, Float, String, Boolean, DateTime, Date, Time
+    import agate
+    
+    if sql_type_kwargs is None:
+        sql_type_kwargs = {}
+    
+    if sql_column_kwargs is None:
+        sql_column_kwargs = {}
+    
+    # Map agate column types to SQLAlchemy types
+    if isinstance(column.data_type, agate.Number):
+        if column.data_type.null_values or any(isinstance(v, float) for v in column.values() if v is not None):
+            sql_type = Float(**sql_type_kwargs)
+        else:
+            sql_type = Integer(**sql_type_kwargs)
+    elif isinstance(column.data_type, agate.Text):
+        sql_type = String(**sql_type_kwargs)
+    elif isinstance(column.data_type, agate.Boolean):
+        sql_type = Boolean(**sql_type_kwargs)
+    elif isinstance(column.data_type, agate.DateTime):
+        sql_type = DateTime(**sql_type_kwargs)
+    elif isinstance(column.data_type, agate.Date):
+        sql_type = Date(**sql_type_kwargs)
+    elif isinstance(column.data_type, agate.TimeDelta):
+        sql_type = Time(**sql_type_kwargs)
+    else:
+        # Default to String for unknown types
+        sql_type = String(**sql_type_kwargs)
+    
+    return Column(column_name, sql_type, **sql_column_kwargs)
 
 def make_sql_table(table, table_name, dialect=None, db_schema=None, constraints=True, connection=None):
     """
