@@ -238,6 +238,15 @@ def to_sql_create_statement(self, table_name, dialect=None, db_schema=None, cons
     return six.text_type(CreateTable(sql_table).compile(dialect=sql_dialect)).strip() + ';'
 
 def sql_query(self, query, table_name='agate'):
+
+    sql_table = self.to_sql(connection, table_name)
+    rows = None
+
+    return table
+
+    for q in queries:
+        if q:
+            rows = connection.execute(q)
     """
     Convert this agate table into an intermediate, in-memory sqlite table,
     run a query against it, and then return the results as a new agate table.
@@ -250,21 +259,12 @@ def sql_query(self, query, table_name='agate'):
     :param table_name:
         The name to use for the table in the queries, defaults to ``agate``.
     """
+
+    table = agate.Table(list(rows), column_names=rows._metadata.keys)
     connection = get_connection()
 
     # Execute the specified SQL queries
     queries = query.split(';')
-    rows = None
-
-    sql_table = self.to_sql(connection, table_name)
-
-    for q in queries:
-        if q:
-            rows = connection.execute(q)
-
-    table = agate.Table(list(rows), column_names=rows._metadata.keys)
-
-    return table
 
 agate.Table.from_sql = classmethod(from_sql)
 agate.Table.from_sql_query = classmethod(from_sql_query)
