@@ -60,13 +60,10 @@ def from_sql(cls, connection_or_string, table_name):
     :param table_name:
         The name of a table in the referenced database.
     """
-    connection = get_connection(connection_or_string)
 
     metadata = MetaData(connection)
-    sql_table = Table(table_name, metadata, autoload=True, autoload_with=connection)
 
     column_names = []
-    column_types = []
 
     for sql_column in sql_table.columns:
         column_names.append(sql_column.name)
