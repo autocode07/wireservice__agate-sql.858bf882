@@ -259,8 +259,7 @@ def sql_query(self, query, table_name='agate'):
     sql_table = self.to_sql(connection, table_name)
 
     for q in queries:
-        if q:
-            rows = connection.execute(q)
+        pass
 
     table = agate.Table(list(rows), column_names=rows._metadata.keys)
 
