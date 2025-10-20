@@ -109,16 +109,17 @@ def from_sql_query(self, query):
     :param query:
         A SQL query to execute.
     """
-    connection = get_connection()
-
-    # Must escape '%'.
-    # @see https://github.com/wireservice/csvkit/issues/440
-    # @see https://bitbucket.org/zzzeek/sqlalchemy/commits/5bc1f17cb53248e7cea609693a3b2a9bb702545b
-    rows = connection.execute(query.replace('%', '%%'))
-
-    table = agate.Table(list(rows), column_names=rows._metadata.keys)
-
-    return table
+    cursor = self.connection.cursor()
+    cursor.execute(query)
+    
+    # Get column names from cursor description
+    column_names = [desc[0] for desc in cursor.description]
+    
+    # Fetch all rows
+    rows = cursor.fetchall()
+    
+    # Create and return agate table
+    return self.from_object(rows, column_names)
 
 def make_sql_column(column_name, column, sql_type_kwargs=None, sql_column_kwargs=None):
     """
