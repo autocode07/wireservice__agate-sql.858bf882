@@ -200,7 +200,6 @@ def to_sql(self, connection_or_string, table_name, overwrite=False, create=True,
     connection = get_connection(connection_or_string)
 
     dialect = connection.engine.dialect.name
-    sql_table = make_sql_table(self, table_name, dialect=dialect, db_schema=db_schema, constraints=constraints, connection=connection)
 
     if create:
         if overwrite:
